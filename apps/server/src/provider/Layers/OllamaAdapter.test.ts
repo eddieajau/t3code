@@ -6,12 +6,33 @@ import { ThreadId } from "@t3tools/contracts";
 import { it } from "@effect/vitest";
 import { Effect, Fiber, Stream } from "effect";
 
+import { Layer } from "effect";
+
+import { ServerConfig, type ServerConfigShape } from "../../config.ts";
 import { OllamaAdapter } from "../Services/OllamaAdapter.ts";
 import { OllamaAdapterLive } from "./OllamaAdapter.ts";
 
 const asThreadId = (value: string): ThreadId => ThreadId.makeUnsafe(value);
 
-const testLayer = it.layer(OllamaAdapterLive);
+const testConfig: ServerConfigShape = {
+  mode: "web",
+  port: 0,
+  host: undefined,
+  cwd: "/tmp",
+  keybindingsConfigPath: "/tmp/state/keybindings.json",
+  stateDir: "/tmp/state",
+  staticDir: undefined,
+  devUrl: undefined,
+  noBrowser: false,
+  authToken: undefined,
+  autoBootstrapProjectFromCwd: false,
+  logWebSocketEvents: false,
+  ollamaBaseUrl: "http://localhost:11434",
+};
+
+const testLayer = it.layer(
+  OllamaAdapterLive.pipe(Layer.provide(Layer.succeed(ServerConfig, testConfig))),
+);
 
 testLayer("OllamaAdapterLive session lifecycle", (it) => {
   it.effect("startSession creates a session and emits session.started + session.state.changed", () =>
@@ -162,7 +183,7 @@ testLayer("OllamaAdapterLive session lifecycle", (it) => {
     }),
   );
 
-  it.effect("stub methods fail with ProviderAdapterRequestError", () =>
+  it.effect("sendTurn fails for unknown session", () =>
     Effect.gen(function* () {
       const adapter = yield* OllamaAdapter;
 
@@ -171,8 +192,14 @@ testLayer("OllamaAdapterLive session lifecycle", (it) => {
         .pipe(Effect.result);
       assert.equal(sendResult._tag, "Failure");
       if (sendResult._tag === "Failure") {
-        assert.equal(sendResult.failure._tag, "ProviderAdapterRequestError");
+        assert.equal(sendResult.failure._tag, "ProviderAdapterSessionNotFoundError");
       }
+    }),
+  );
+
+  it.effect("stub methods fail with ProviderAdapterRequestError", () =>
+    Effect.gen(function* () {
+      const adapter = yield* OllamaAdapter;
 
       const readResult = yield* adapter
         .readThread(asThreadId("t"))
