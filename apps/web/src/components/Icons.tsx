@@ -296,6 +296,12 @@ export const AntigravityIcon: Icon = (props) => (
   </svg>
 );
 
+export const OllamaIcon: Icon = (props) => (
+  <svg {...props} viewBox="0 0 1024 1024" fill="currentColor">
+    <path d="M684.3 322.2c-24.1-48.6-72.8-82.1-129.2-82.1h-86.2c-56.4 0-105.1 33.5-129.2 82.1C291.4 345.8 256 399.6 256 461.5v102.3c0 79.5 64.5 144 144 144h224c79.5 0 144-64.5 144-144V461.5c0-61.9-35.4-115.7-83.7-139.3zM416 560c-26.5 0-48-21.5-48-48s21.5-48 48-48 48 21.5 48 48-21.5 48-48 48zm192 0c-26.5 0-48-21.5-48-48s21.5-48 48-48 48 21.5 48 48-21.5 48-48 48z" />
+  </svg>
+);
+
 export const OpenCodeIcon: Icon = (props) => (
   <svg {...props} viewBox="0 0 32 40" fill="none" xmlns="http://www.w3.org/2000/svg">
     <g clipPath="url(#opencode__clip0_1311_94969)">

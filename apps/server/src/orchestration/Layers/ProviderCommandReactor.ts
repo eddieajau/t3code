@@ -15,6 +15,7 @@ import {
 import { Cache, Cause, Duration, Effect, Layer, Option, Schema, Stream } from "effect";
 import { makeDrainableWorker } from "@t3tools/shared/DrainableWorker";
 
+import { MODEL_OPTIONS_BY_PROVIDER } from "@t3tools/contracts";
 import { resolveThreadWorkspaceCwd } from "../../checkpointing/Utils.ts";
 import { GitCore } from "../../git/Services/GitCore.ts";
 import { ProviderAdapterRequestError, ProviderServiceError } from "../../provider/Errors.ts";
@@ -88,6 +89,15 @@ function isUnknownPendingApprovalRequestError(cause: Cause.Cause<ProviderService
     message.includes("unknown pending approval request") ||
     message.includes("unknown pending permission request")
   );
+}
+
+function resolveProviderForModel(model: string): ProviderKind | undefined {
+  for (const [provider, options] of Object.entries(MODEL_OPTIONS_BY_PROVIDER)) {
+    if (options.some((option) => option.slug === model)) {
+      return provider as ProviderKind;
+    }
+  }
+  return undefined;
 }
 
 function isTemporaryWorktreeBranch(branch: string): boolean {
@@ -206,8 +216,13 @@ const make = Effect.gen(function* () {
 
     const desiredRuntimeMode = thread.runtimeMode;
     const currentProvider: ProviderKind | undefined =
-      thread.session?.providerName === "codex" ? thread.session.providerName : undefined;
-    const preferredProvider: ProviderKind | undefined = options?.provider ?? currentProvider;
+      thread.session?.providerName === "codex" || thread.session?.providerName === "ollama"
+        ? thread.session.providerName
+        : undefined;
+    const modelBasedProvider: ProviderKind | undefined =
+      options?.model ? resolveProviderForModel(options.model) : resolveProviderForModel(thread.model);
+    const preferredProvider: ProviderKind | undefined =
+      modelBasedProvider ?? options?.provider ?? currentProvider;
     const desiredModel = options?.model ?? thread.model;
     const effectiveCwd = resolveThreadWorkspaceCwd({
       thread,
@@ -291,7 +306,7 @@ const make = Effect.gen(function* () {
       });
       const restartedSession = yield* startProviderSession({
         ...(resumeCursor !== undefined ? { resumeCursor } : {}),
-        ...(options?.provider !== undefined ? { provider: options.provider } : {}),
+        ...(preferredProvider !== undefined ? { provider: preferredProvider } : {}),
       });
       yield* Effect.logInfo("provider command reactor restarted provider session", {
         threadId,
@@ -305,7 +320,7 @@ const make = Effect.gen(function* () {
     }
 
     const startedSession = yield* startProviderSession(
-      options?.provider !== undefined ? { provider: options.provider } : undefined,
+      preferredProvider !== undefined ? { provider: preferredProvider } : undefined,
     );
     yield* bindSessionToThread(startedSession);
     return startedSession.threadId;
