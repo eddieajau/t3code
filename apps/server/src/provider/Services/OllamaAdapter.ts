@@ -8,6 +8,8 @@
  * Uses Effect `ServiceMap.Service` for dependency injection and returns the
  * shared provider-adapter error channel with `provider: "ollama"` context.
  *
+ * Mirrors: apps/server/src/provider/Services/CodexAdapter.ts
+ *
  * @module OllamaAdapter
  */
 import { ServiceMap } from "effect";
