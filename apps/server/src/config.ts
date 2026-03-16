@@ -28,6 +28,8 @@ export interface ServerConfigShape {
   readonly authToken: string | undefined;
   readonly autoBootstrapProjectFromCwd: boolean;
   readonly logWebSocketEvents: boolean;
+  /** @spike Provider-specific config may not belong here. */
+  readonly ollamaBaseUrl: string;
 }
 
 /**
@@ -54,6 +56,7 @@ export class ServerConfig extends ServiceMap.Service<ServerConfig, ServerConfigS
           staticDir: undefined,
           devUrl: undefined,
           noBrowser: false,
+          ollamaBaseUrl: "http://localhost:11434",
         };
       }),
     );

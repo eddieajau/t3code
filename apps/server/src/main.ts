@@ -120,6 +120,10 @@ const CliEnvConfig = Config.all({
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
+  /** @spike Provider-specific config may not belong here. */
+  ollamaBaseUrl: Config.string("T3CODE_OLLAMA_BASE_URL").pipe(
+    Config.withDefault("http://localhost:11434"),
+  ),
 });
 
 const resolveBooleanFlag = (flag: Option.Option<boolean>, envValue: boolean) =>
@@ -187,6 +191,7 @@ const ServerConfigLive = (input: CliInput) =>
         authToken,
         autoBootstrapProjectFromCwd,
         logWebSocketEvents,
+        ollamaBaseUrl: env.ollamaBaseUrl,
       } satisfies ServerConfigShape;
 
       return config;
